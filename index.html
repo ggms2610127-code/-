@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>100단계 검 강화 키우기 - 이쑤시개에서 우주 신화의 검까지</title>
+    <title>100단계 검 강화 키우기 - 초월 시스템 탑재</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -133,13 +133,14 @@
                 <h1 id="moneyDisplay" class="text-xl sm:text-2xl font-black text-amber-400 tracking-tight">5</h1>
             </div>
         </div>
-        <div class="flex items-center gap-2.5 text-right">
-            <div>
+        <div class="flex items-center gap-4">
+            <div class="text-right">
+                <p class="text-xs text-slate-400 font-medium">초월 단계</p>
+                <h2 id="transcendDisplay" class="text-lg sm:text-xl font-bold text-purple-400 tracking-tight">0초월</h2>
+            </div>
+            <div class="text-right">
                 <p class="text-xs text-slate-400 font-medium">최고 달성</p>
                 <h2 id="maxLevelDisplay" class="text-lg sm:text-xl font-bold text-cyan-400 tracking-tight">+1강</h2>
-            </div>
-            <div class="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-xl shadow-inner shadow-cyan-500/30">
-                🏆
             </div>
         </div>
     </header>
@@ -171,7 +172,7 @@
         <!-- Success Rate Panel -->
         <div class="w-full bg-slate-950/60 rounded-2xl p-3.5 border border-slate-800/80 mb-5 flex flex-col gap-2">
             <div class="flex justify-between items-center text-xs font-semibold">
-                <span class="text-slate-400">강화 성공 확률</span>
+                <span class="text-slate-400">강화 성공 확률 <span id="transcendBonusText" class="text-purple-400"></span></span>
                 <span id="successRateDisplay" class="text-emerald-400 text-sm font-bold">99</span><span class="text-emerald-400 text-sm font-bold">%</span>
             </div>
             <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden p-0.5 border border-slate-700">
@@ -244,6 +245,7 @@
             money: 5,
             level: 1,
             maxLevel: 1,
+            transcendCount: 0, // 초월 횟수
             isAutoUpgrading: false,
             autoInterval: null
         };
@@ -251,6 +253,8 @@
         // DOM Elements
         const moneyDisplay = document.getElementById('moneyDisplay');
         const maxLevelDisplay = document.getElementById('maxLevelDisplay');
+        const transcendDisplay = document.getElementById('transcendDisplay');
+        const transcendBonusText = document.getElementById('transcendBonusText');
         const swordName = document.getElementById('swordName');
         const swordEmoji = document.getElementById('swordEmoji');
         const swordTierBadge = document.getElementById('swordTierBadge');
@@ -397,11 +401,11 @@
             return skins[level] || { name: `미지의 검 (+${level})`, emoji: "⚔️", tier: "미지의 등급" };
         }
 
-        // Calculate Success Rate: 1->2 is 99%, then 90% multiplier per level up to 100
+        // Calculate Success Rate: 1->2 is 99%, then 90% multiplier per level + 초월당 +1% 영구 가산
         function getSuccessRate(currentLevel) {
             if (currentLevel >= 100) return 0;
-            let rate = 99 * Math.pow(0.9, currentLevel - 1);
-            if (rate < 1.0) rate = 1.0; // 최소 1% 보장
+            let rate = (99 * Math.pow(0.9, currentLevel - 1)) + (gameState.transcendCount * 1.0);
+            if (rate > 100) rate = 100; // 최대 100% 상한
             return parseFloat(rate.toFixed(2));
         }
 
@@ -410,12 +414,12 @@
             return currentLevel * 0.5;
         }
 
-        // Calculate Sell Price: 기하급수적으로 폭증하는 판매가 공식 적용 (예: 기본 레벨 보상에 지수 배율 적용)
+        // Calculate Sell Price: 기하급수적으로 폭증 + 초월당 1.1배씩 곱절로 증가!
         function getSellPrice(currentLevel) {
-            // 1강 = 1원, 레벨이 오를수록 기하급수적으로 폭증 (예: 2^(레벨/5) 또는 지수 함수 적용)
             let base = currentLevel;
             let multiplier = Math.pow(1.38, currentLevel - 1);
-            let price = Math.floor(base * multiplier);
+            let transcendMultiplier = Math.pow(1.1, gameState.transcendCount);
+            let price = Math.floor(base * multiplier * transcendMultiplier);
             return Math.max(1, price);
         }
 
@@ -423,6 +427,13 @@
         function updateUI() {
             moneyDisplay.textContent = gameState.money.toFixed(1).replace(/\.0$/, '');
             maxLevelDisplay.textContent = gameState.maxLevel + '강';
+            transcendDisplay.textContent = `${gameState.transcendCount}초월`;
+
+            if (gameState.transcendCount > 0) {
+                transcendBonusText.textContent = `(+${gameState.transcendCount * 1.0}% 초월 보너스)`;
+            } else {
+                transcendBonusText.textContent = '';
+            }
 
             const info = getSwordInfo(gameState.level);
             swordName.textContent = info.name;
@@ -453,12 +464,15 @@
 
             const upgradeBtn = document.getElementById('upgradeBtn');
             if (gameState.level >= 100) {
-                upgradeBtn.disabled = true;
-                upgradeBtn.classList.add('opacity-50', 'cursor-not-allowed');
-                upgradeCostDisplay.textContent = '최대 강화 달성 완료!';
-            } else {
+                upgradeBtn.textContent = "✨ 초월화 실행하기";
+                upgradeBtn.className = "group relative overflow-hidden bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-500 hover:to-fuchsia-500 active:scale-[0.98] text-white py-4 px-3 rounded-2xl font-bold shadow-lg shadow-purple-600/30 border border-purple-400/30 transition-all flex flex-col items-center justify-center cursor-pointer";
+                upgradeCostDisplay.textContent = "성공 확률 +1% & 판매가 1.1배 획득!";
                 upgradeBtn.disabled = false;
                 upgradeBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            } else {
+                upgradeBtn.innerHTML = '<span class="text-base sm:text-lg flex items-center gap-1.5 font-extrabold tracking-tight">⚡ 검 강화하기</span>';
+                upgradeBtn.className = "group relative overflow-hidden bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 active:scale-[0.98] text-white py-4 px-3 rounded-2xl font-bold shadow-lg shadow-cyan-600/30 border border-cyan-400/30 transition-all flex flex-col items-center justify-center cursor-pointer";
+                upgradeBtn.disabled = false;
             }
         }
 
@@ -470,6 +484,7 @@
             else if (type === 'fail') div.className += ' text-rose-400';
             else if (type === 'legend') div.className += ' text-fuchsia-400 font-bold';
             else if (type === 'sell') div.className += ' text-amber-400 font-semibold';
+            else if (type === 'transcend') div.className += ' text-purple-400 font-extrabold';
             else div.className += ' text-slate-300';
 
             const timeStr = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -498,8 +513,9 @@
 
         // Upgrade action
         function upgradeSword() {
+            // 만약 100강에 도달했다면 초월화 실행
             if (gameState.level >= 100) {
-                showModal("축하합니다!", "이미 최고 레벨(100강) 우주 신화 네더라이트 검을 달성하셨습니다!", "🏆");
+                executeTranscend();
                 return;
             }
 
@@ -536,15 +552,115 @@
                 const info = getSwordInfo(gameState.level);
                 
                 if (gameState.level === 100) {
-                    addLog(`🌟 [전설 달성] 100강 ${info.name} 완성! 우주 신화의 영역에 도달했습니다!`, 'legend');
-                    showModal("역사적인 순간!", "100강 우주 신화 네더라이트 검을 완성하셨습니다! 진정한 강화 마스터!", "🌟👑");
+                    addLog(`🌟 [최고 단계 도달] 100강 우주 신화 네더라이트 검 완성! 초월 버튼이 활성화되었습니다!`, 'legend');
+                    showModal("100강 달성 완료!", "100강을 달성하셨습니다!\n이제 [초월화 실행하기] 버튼을 눌러 강화 확률과 판매 금액 보너스를 얻어보세요!", "🌌⚔️");
                     if (gameState.isAutoUpgrading) toggleAutoUpgrade();
                 } else {
                     addLog(`✨ 강화 성공! (${prevLevel}강 ➔ ${gameState.level}강) [${info.name}]`, 'success');
                 }
             } else {
-                showFloatingText("실패...", false);
-                addLog(`💥 강화 실패... 비용 ${cost.toFixed(1).replace(/\.0$/, '')}원이 소모되었습니다. (현재 ${gameState.level}강 유지)`, 'fail');
+                const successRateAtCurrent = getSuccessRate(gameState.level);
+                const failRate = 100 - successRateAtCurrent;
+
+                // 80강 이상: 성공 확률의 1/10 확률로 1강(이쑤시개) 리셋 대참사!
+                if (gameState.level >= 80) {
+                    const resetCheck = Math.random() * 100;
+                    const resetTriggerChance = successRateAtCurrent / 10;
+
+                    if (resetCheck < resetTriggerChance) {
+                        gameState.level = 1;
+                        showFloatingText("지옥의 1강 추락...", false);
+                        addLog(`💥 [재앙] 강화 실패와 함께 차원이 붕괴되어 무기가 1강(이쑤시개)으로 완전히 초기화되었습니다!`, 'fail');
+                        showModal("대참사 발생!", "80강 이상의 고위험 구간에서 실패하여 성공 확률의 10분의 1 확률에 당첨되었습니다...\n무기가 1강 이쑤시개로 추락했습니다!", "☠️");
+                    } else if (gameState.level >= 60) {
+                        // 60강 이상: 실패 확률의 1/1000 확률로 -2강 하락!
+                        const drop2Check = Math.random() * 1000;
+                        if (drop2Check < 1) {
+                            const prevLevel = gameState.level;
+                            gameState.level = Math.max(1, gameState.level - 2);
+                            showFloatingText("-2 대폭 강등...", false);
+                            addLog(`😱 [치명적 강등] 강화 실패 및 1/1000 확률이 터져 등급이 -2강 폭락했습니다! (${prevLevel}강 ➔ ${gameState.level}강)`, 'fail');
+                        } else {
+                            // 기존 20강 이상 -1강 페널티 체크
+                            const dropCheck = Math.random() * 100;
+                            if (dropCheck < (failRate / 10)) {
+                                const prevLevel = gameState.level;
+                                gameState.level--;
+                                showFloatingText("-1 강등...", false);
+                                addLog(`😱 [등급 하락] 강화 실패 및 등급이 하락했습니다! (${prevLevel}강 ➔ ${gameState.level}강)`, 'fail');
+                            } else {
+                                showFloatingText("실패...", false);
+                                addLog(`💥 강화 실패... 비용 ${cost.toFixed(1).replace(/\.0$/, '')}원이 소모되었습니다. (현재 ${gameState.level}강 유지)`, 'fail');
+                            }
+                        }
+                    } else if (gameState.level >= 20) {
+                        const dropCheck = Math.random() * 100;
+                        if (dropCheck < (failRate / 10)) {
+                            const prevLevel = gameState.level;
+                            gameState.level--;
+                            showFloatingText("-1 강등...", false);
+                            addLog(`😱 [등급 하락] 강화 실패 및 등급이 하락했습니다! (${prevLevel}강 ➔ ${gameState.level}강)`, 'fail');
+                        } else {
+                            showFloatingText("실패...", false);
+                            addLog(`💥 강화 실패... 비용 ${cost.toFixed(1).replace(/\.0$/, '')}원이 소모되었습니다. (현재 ${gameState.level}강 유지)`, 'fail');
+                        }
+                    } else {
+                        showFloatingText("실패...", false);
+                        addLog(`💥 강화 실패... 비용 ${cost.toFixed(1).replace(/\.0$/, '')}원이 소모되었습니다. (현재 ${gameState.level}강 유지)`, 'fail');
+                    }
+                } else if (gameState.level >= 60) {
+                    // 60강 이상: 실패 확률의 1/1000 확률로 -2강 하락
+                    const drop2Check = Math.random() * 1000;
+                    if (drop2Check < 1) {
+                        const prevLevel = gameState.level;
+                        gameState.level = Math.max(1, gameState.level - 2);
+                        showFloatingText("-2 대폭 강등...", false);
+                        addLog(`😱 [치명적 강등] 강화 실패 및 1/1000 확률이 터져 등급이 -2강 폭락했습니다! (${prevLevel}강 ➔ ${gameState.level}강)`, 'fail');
+                    } else if (gameState.level >= 20) {
+                        const dropCheck = Math.random() * 100;
+                        if (dropCheck < (failRate / 10)) {
+                            const prevLevel = gameState.level;
+                            gameState.level--;
+                            showFloatingText("-1 강등...", false);
+                            addLog(`😱 [등급 하락] 강화 실패 및 등급이 하락했습니다! (${prevLevel}강 ➔ ${gameState.level}강)`, 'fail');
+                        } else {
+                            showFloatingText("실패...", false);
+                            addLog(`💥 강화 실패... 비용 ${cost.toFixed(1).replace(/\.0$/, '')}원이 소모되었습니다. (현재 ${gameState.level}강 유지)`, 'fail');
+                        }
+                    } else {
+                        showFloatingText("실패...", false);
+                        addLog(`💥 강화 실패... 비용 ${cost.toFixed(1).replace(/\.0$/, '')}원이 소모되었습니다. (현재 ${gameState.level}강 유지)`, 'fail');
+                    }
+                } else if (gameState.level >= 20) {
+                    const dropCheck = Math.random() * 100;
+                    if (dropCheck < (failRate / 10)) {
+                        const prevLevel = gameState.level;
+                        gameState.level--;
+                        showFloatingText("-1 강등...", false);
+                        addLog(`😱 [등급 하락] 강화 실패 및 등급이 하락했습니다! (${prevLevel}강 ➔ ${gameState.level}강)`, 'fail');
+                    } else {
+                        showFloatingText("실패...", false);
+                        addLog(`💥 강화 실패... 비용 ${cost.toFixed(1).replace(/\.0$/, '')}원이 소모되었습니다. (현재 ${gameState.level}강 유지)`, 'fail');
+                    }
+                } else {
+                    showFloatingText("실패...", false);
+                    addLog(`💥 강화 실패... 비용 ${cost.toFixed(1).replace(/\.0$/, '')}원이 소모되었습니다. (현재 ${gameState.level}강 유지)`, 'fail');
+                }
+            }
+
+            updateUI();
+        }
+
+        // Transcend Execution Function (100강 리셋 및 보너스)
+        function executeTranscend() {
+            gameState.transcendCount++;
+            gameState.level = 1; // 1강 이쑤시개로 리셋
+
+            addLog(`🌌 [초월화 성공] ${gameState.transcendCount}차 초월 완료! 성공 확률 +1% 영구 증가 및 판매가 1.1배 증폭 적용!`, 'transcend');
+            showModal("✨ 초월화 완료!", `${gameState.transcendCount}차 초월에 성공했습니다!\n\n• 모든 강화 성공 확률 +1% 영구 증가\n• 모든 검 판매 금액 1.1배 증폭 배율 적용\n\n다시 1강 이쑤시개부터 더 강력하게 도전하세요!`, "🌌👑");
+
+            if (gameState.isAutoUpgrading) {
+                toggleAutoUpgrade();
             }
 
             updateUI();
@@ -552,6 +668,11 @@
 
         // Sell action
         function sellSword() {
+            if (gameState.level >= 100) {
+                showModal("알림", "100강 검은 [초월화 실행하기]를 통해 더 큰 보상을 받을 수 있습니다!", "⚠️");
+                return;
+            }
+
             const sellPrice = getSellPrice(gameState.level);
             const currentLevel = gameState.level;
             const swordNameStr = getSwordInfo(currentLevel).name;
@@ -593,7 +714,9 @@
                 addLog("⚡ 자동 강화를 시작합니다.", 'normal');
 
                 gameState.autoInterval = setInterval(() => {
+                    // 100강 도달 시 자동 강화 일시정지 (초월 실행 필요)
                     if (gameState.level >= 100) {
+                        addLog("🌌 100강에 도달하여 자동 강화를 일시 중지합니다. 초월화를 실행해주세요!", 'transcend');
                         toggleAutoUpgrade();
                         return;
                     }
@@ -622,4 +745,4 @@
     </script>
 </body>
 </html>
-```
+```2
