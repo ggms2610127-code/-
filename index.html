@@ -1,0 +1,625 @@
+```html
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>100단계 검 강화 키우기 - 이쑤시개에서 우주 신화의 검까지</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: #070913;
+            color: #f1f5f9;
+            overflow-x: hidden;
+        }
+
+        /* Custom Animations */
+        @keyframes pulse-glow {
+            0%, 100% {
+                filter: drop-shadow(0 0 15px rgba(56, 189, 248, 0.6));
+                transform: scale(1);
+            }
+            50% {
+                filter: drop-shadow(0 0 30px rgba(56, 189, 248, 0.9));
+                transform: scale(1.05);
+            }
+        }
+
+        @keyframes legendary-glow {
+            0%, 100% {
+                filter: drop-shadow(0 0 20px rgba(236, 72, 153, 0.8)) drop-shadow(0 0 40px rgba(168, 85, 247, 0.6));
+                transform: scale(1) rotate(0deg);
+            }
+            25% {
+                transform: scale(1.06) rotate(-2deg);
+            }
+            75% {
+                transform: scale(1.06) rotate(2deg);
+            }
+            50% {
+                filter: drop-shadow(0 0 35px rgba(251, 191, 36, 0.9)) drop-shadow(0 0 60px rgba(236, 72, 153, 0.9));
+                transform: scale(1.08) rotate(0deg);
+            }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translate(0, 0) rotate(0); }
+            20% { transform: translate(-6px, 4px) rotate(-3deg); }
+            40% { transform: translate(6px, -4px) rotate(3deg); }
+            60% { transform: translate(-4px, -2px) rotate(-1.5deg); }
+            80% { transform: translate(4px, 2px) rotate(1.5deg); }
+        }
+
+        @keyframes float-up {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-60px) scale(1.3); }
+        }
+
+        @keyframes flash-success {
+            0% { background-color: rgba(34, 197, 94, 0.35); }
+            100% { background-color: transparent; }
+        }
+
+        @keyframes flash-fail {
+            0% { background-color: rgba(239, 68, 68, 0.35); }
+            100% { background-color: transparent; }
+        }
+
+        .sword-pulse {
+            animation: pulse-glow 3s infinite ease-in-out;
+        }
+
+        .sword-legendary {
+            animation: legendary-glow 2.5s infinite ease-in-out;
+        }
+
+        .shake-anim {
+            animation: shake 0.35s ease-in-out;
+        }
+
+        .floating-text {
+            position: absolute;
+            pointer-events: none;
+            animation: float-up 0.8s forwards ease-out;
+            font-weight: 800;
+            z-index: 50;
+        }
+
+        .flash-success {
+            animation: flash-success 0.5s ease-out;
+        }
+
+        .flash-fail {
+            animation: flash-fail 0.5s ease-out;
+        }
+
+        /* Custom Scrollbar for Logs */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b1120;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-3 sm:p-6 relative select-none">
+
+    <!-- Screen Flash Overlay -->
+    <div id="flashLayer" class="absolute inset-0 pointer-events-none z-0"></div>
+
+    <!-- Background Ambient Glow -->
+    <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 sm:w-96 sm:h-96 bg-cyan-600/10 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute bottom-10 right-10 w-64 h-64 bg-fuchsia-600/10 rounded-full blur-3xl pointer-events-none"></div>
+
+    <!-- Header / Stats Bar -->
+    <header class="w-full max-w-md bg-slate-900/85 backdrop-blur-md border border-slate-800/80 rounded-2xl p-4 shadow-xl z-10 flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-xl shadow-inner shadow-amber-500/30">
+                🪙
+            </div>
+            <div>
+                <p class="text-xs text-slate-400 font-medium">소지금</p>
+                <h1 id="moneyDisplay" class="text-xl sm:text-2xl font-black text-amber-400 tracking-tight">5</h1>
+            </div>
+        </div>
+        <div class="flex items-center gap-2.5 text-right">
+            <div>
+                <p class="text-xs text-slate-400 font-medium">최고 달성</p>
+                <h2 id="maxLevelDisplay" class="text-lg sm:text-xl font-bold text-cyan-400 tracking-tight">+1강</h2>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-xl shadow-inner shadow-cyan-500/30">
+                🏆
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Game Arena -->
+    <main class="w-full max-w-md bg-slate-900/90 backdrop-blur-md border border-slate-800/80 rounded-3xl p-5 sm:p-7 shadow-2xl z-10 flex flex-col items-center relative mb-4">
+        
+        <!-- Sword Tier Badge & Name -->
+        <div class="flex flex-col items-center mb-5 w-full text-center">
+            <span id="swordTierBadge" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700 mb-2 shadow-sm">
+                스타터 등급
+            </span>
+            <h2 id="swordName" class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">이쑤시개</h2>
+            <div class="flex items-center gap-1.5 mt-1">
+                <span id="swordLevelBadge" class="text-sm font-bold text-cyan-400 bg-cyan-950/60 px-2.5 py-0.5 rounded-md border border-cyan-800/60">+1 강화</span>
+            </div>
+        </div>
+
+        <!-- Sword Visual Stage -->
+        <div id="swordVisualContainer" class="relative w-48 h-48 sm:w-56 sm:h-56 bg-gradient-to-b from-slate-950/90 to-slate-900/90 rounded-3xl border border-slate-800 flex items-center justify-center mb-5 shadow-inner overflow-hidden group">
+            <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-cyan-500/10 via-transparent to-transparent opacity-60"></div>
+            <span id="swordEmoji" class="text-7xl sm:text-8xl select-none filter drop-shadow-[0_10px_15px_rgba(0,0,0,0.5)] sword-pulse">
+                🥢
+            </span>
+            <!-- Floating Text Container -->
+            <div id="floatingTextContainer" class="absolute inset-0 pointer-events-none overflow-hidden flex items-center justify-center"></div>
+        </div>
+
+        <!-- Success Rate Panel -->
+        <div class="w-full bg-slate-950/60 rounded-2xl p-3.5 border border-slate-800/80 mb-5 flex flex-col gap-2">
+            <div class="flex justify-between items-center text-xs font-semibold">
+                <span class="text-slate-400">강화 성공 확률</span>
+                <span id="successRateDisplay" class="text-emerald-400 text-sm font-bold">99</span><span class="text-emerald-400 text-sm font-bold">%</span>
+            </div>
+            <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden p-0.5 border border-slate-700">
+                <div id="successRateBar" class="bg-gradient-to-r from-emerald-500 to-cyan-400 h-full rounded-full transition-all duration-300" style="width: 99%;"></div>
+            </div>
+        </div>
+
+        <!-- Action Buttons (Upgrade & Sell) -->
+        <div class="grid grid-cols-2 gap-3 w-full mb-4">
+            <!-- Upgrade Button -->
+            <button onclick="upgradeSword()" id="upgradeBtn" class="group relative overflow-hidden bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 active:scale-[0.98] text-white py-4 px-3 rounded-2xl font-bold shadow-lg shadow-cyan-600/30 border border-cyan-400/30 transition-all flex flex-col items-center justify-center cursor-pointer">
+                <span class="text-base sm:text-lg flex items-center gap-1.5 font-extrabold tracking-tight">
+                    ⚡ 검 강화하기
+                </span>
+                <span id="upgradeBtnSub" class="text-xs text-cyan-100/80 font-medium mt-0.5">
+                    비용: 0.5원
+                </span>
+            </button>
+
+            <!-- Sell Button -->
+            <button onclick="sellSword()" id="sellBtn" class="group relative overflow-hidden bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 active:scale-[0.98] text-white py-4 px-3 rounded-2xl font-bold shadow-lg shadow-amber-600/30 border border-amber-400/30 transition-all flex flex-col items-center justify-center cursor-pointer">
+                <span class="text-base sm:text-lg flex items-center gap-1.5 font-extrabold tracking-tight">
+                    💰 검 판매하기
+                </span>
+                <span id="sellBtnSub" class="text-xs text-amber-100/80 font-medium mt-0.5">
+                    획득: 1원 (1강 판매)
+                </span>
+            </button>
+        </div>
+
+        <!-- Extra Feature Bar (Auto Upgrade & Part-Time Job) -->
+        <div class="w-full flex items-center justify-between gap-2 z-10 pt-2 border-t border-slate-800/80 text-xs">
+            <button onclick="toggleAutoUpgrade()" id="autoUpgradeBtn" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold border border-slate-700 transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                <span id="autoIcon">⚡</span> <span id="autoText">자동 강화 켜기</span>
+            </button>
+            <button onclick="earnPartTimeMoney()" class="flex-1 py-2.5 px-3 rounded-xl bg-amber-600/20 hover:bg-amber-600/40 text-amber-300 font-semibold border border-amber-500/40 transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                <span>💼</span> <span>알바하기 (+3원)</span>
+            </button>
+        </div>
+
+    </main>
+
+    <!-- Log & History Section -->
+    <section class="w-full max-w-md bg-slate-900/85 backdrop-blur-md border border-slate-800/80 rounded-2xl p-4 shadow-xl z-10 flex flex-col h-40">
+        <div class="flex items-center justify-between mb-2 pb-2 border-b border-slate-800 text-xs font-semibold text-slate-400">
+            <span>📜 강화 기록 및 로그</span>
+            <button onclick="clearLogs()" class="hover:text-slate-200 transition-colors cursor-pointer">기록 지우기</button>
+        </div>
+        <div id="logContainer" class="flex-1 overflow-y-auto flex flex-col gap-1.5 text-xs pr-1 font-mono">
+            <div class="text-slate-500">게임이 시작되었습니다. 5원으로 이쑤시개를 강화해보세요!</div>
+        </div>
+    </section>
+
+    <!-- Custom Modal Dialog -->
+    <div id="customModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-xs w-full shadow-2xl flex flex-col items-center text-center transform transition-all scale-95 opacity-0" id="modalBox">
+            <div id="modalEmoji" class="text-5xl mb-3">🎉</div>
+            <h3 id="modalTitle" class="text-lg font-bold text-white mb-2">알림</h3>
+            <p id="modalMessage" class="text-sm text-slate-300 mb-5 leading-relaxed whitespace-pre-line">메시지 내용</p>
+            <button onclick="closeModal()" class="w-full py-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold transition-all shadow-lg shadow-cyan-600/30 cursor-pointer">
+                확인
+            </button>
+        </div>
+    </div>
+
+    <!-- Game Logic Script -->
+    <script>
+        // Game State
+        let gameState = {
+            money: 5,
+            level: 1,
+            maxLevel: 1,
+            isAutoUpgrading: false,
+            autoInterval: null
+        };
+
+        // DOM Elements
+        const moneyDisplay = document.getElementById('moneyDisplay');
+        const maxLevelDisplay = document.getElementById('maxLevelDisplay');
+        const swordName = document.getElementById('swordName');
+        const swordEmoji = document.getElementById('swordEmoji');
+        const swordTierBadge = document.getElementById('swordTierBadge');
+        const swordLevelBadge = document.getElementById('swordLevelBadge');
+        const successRateDisplay = document.getElementById('successRateDisplay');
+        const successRateBar = document.getElementById('successRateBar');
+        const upgradeCostDisplay = document.getElementById('upgradeBtnSub');
+        const sellPriceDisplay = document.getElementById('sellBtnSub');
+        const logContainer = document.getElementById('logContainer');
+        const flashLayer = document.getElementById('flashLayer');
+        const floatingTextContainer = document.getElementById('floatingTextContainer');
+
+        // Modal Elements
+        const customModal = document.getElementById('customModal');
+        const modalBox = document.getElementById('modalBox');
+        const modalEmoji = document.getElementById('modalEmoji');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalMessage = document.getElementById('modalMessage');
+
+        function showModal(title, message, emoji = "🎉") {
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+            modalEmoji.textContent = emoji;
+            customModal.classList.remove('hidden');
+            setTimeout(() => {
+                modalBox.classList.remove('scale-95', 'opacity-0');
+                modalBox.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        function closeModal() {
+            modalBox.classList.remove('scale-100', 'opacity-100');
+            modalBox.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                customModal.classList.add('hidden');
+            }, 200);
+        }
+
+        // 1강부터 100강까지 매 레벨마다 완전히 고유한 이름, 이모지, 등급 칭호를 반환하는 테이블 데이터 생성 함수
+        function getSwordInfo(level) {
+            const skins = {
+                1: { name: "이쑤시개", emoji: "🥢", tier: "스타터 등급" },
+                2: { name: "나무 조각", emoji: "🪵", tier: "스타터 등급" },
+                3: { name: "나뭇가지", emoji: "🌿", tier: "스타터 등급" },
+                4: { name: "뾰족한 나무막대", emoji: "🎋", tier: "스타터 등급" },
+                5: { name: "조각된 목검", emoji: "🗡️", tier: "초급 등급" },
+                6: { name: "단단한 장작검", emoji: "🪵", tier: "초급 등급" },
+                7: { name: "참나무 검", emoji: "🌳", tier: "초급 등급" },
+                8: { name: "떡갈나무 검", emoji: "🌲", tier: "초급 등급" },
+                9: { name: "소나무 검", emoji: "🎄", tier: "초급 등급" },
+                10: { name: "견고한 나무단검", emoji: "⚔️", tier: "초급 등급" },
+                11: { name: "거친 돌조각", emoji: "🪨", tier: "일반 등급" },
+                12: { name: "부싯돌 검", emoji: "🪨", tier: "일반 등급" },
+                13: { name: "투박한 화강암 검", emoji: "🗿", tier: "일반 등급" },
+                14: { name: "단단한 사암 검", emoji: "🧱", tier: "일반 등급" },
+                15: { name: "회색 돌검", emoji: "🗡️", tier: "일반 등급" },
+                16: { name: "묵직한 암석검", emoji: "⛰️", tier: "일반 등급" },
+                17: { name: "흑요석 조각", emoji: "⬛", tier: "일반 등급" },
+                18: { name: "대리석 검", emoji: "🏛️", tier: "일반 등급" },
+                19: { name: "반짝이는 석검", emoji: "💎", tier: "일반 등급" },
+                20: { name: "정교한 돌검", emoji: "⚔️", tier: "일반 등급" },
+                21: { name: "구리 조각검", emoji: "🔸", tier: "중급 등급" },
+                22: { name: "녹슨 청동검", emoji: "🥉", tier: "중급 등급" },
+                23: { name: "청동 단검", emoji: "🗡️", tier: "중급 등급" },
+                24: { name: "광나는 청동검", emoji: "🔶", tier: "중급 등급" },
+                25: { name: "철광석 검", emoji: "🪨", tier: "중급 등급" },
+                26: { name: "연철 검", emoji: "⛓️", tier: "중급 등급" },
+                27: { name: "제련된 철검", emoji: "⚙️", tier: "중급 등급" },
+                28: { name: "날카로운 철검", emoji: "🗡️", tier: "중급 등급" },
+                29: { name: "강철 검", emoji: "🛡️", tier: "중급 등급" },
+                30: { name: "정예 철검", emoji: "⚔️", tier: "중급 등급" },
+                31: { name: "은빛 단검", emoji: "🥈", tier: "숙련 등급" },
+                32: { name: "달빛 은검", emoji: "🌙", tier: "숙련 등급" },
+                33: { name: "정교한 은검", emoji: "✨", tier: "숙련 등급" },
+                34: { name: "백은 검", emoji: "⚔️", tier: "숙련 등급" },
+                35: { name: "황금 조각검", emoji: "🟡", tier: "숙련 등급" },
+                36: { name: "빛나는 황금검", emoji: "🌟", tier: "숙련 등급" },
+                37: { name: "순금 검", emoji: "🥇", tier: "숙련 등급" },
+                38: { name: "황금빛 레이피어", emoji: "🗡️", tier: "숙련 등급" },
+                39: { name: "화려한 왕실 황금검", emoji: "👑", tier: "숙련 등급" },
+                40: { name: "절대 황금검", emoji: "✨⚔️", tier: "숙련 등급" },
+                41: { name: "백금 검", emoji: "💫", tier: "상급 등급" },
+                42: { name: "티타늄 단검", emoji: "🔩", tier: "상급 등급" },
+                43: { name: "강인한 티타늄 검", emoji: "🛡️", tier: "상급 등급" },
+                44: { name: "합금 특수검", emoji: "⚙️", tier: "상급 등급" },
+                45: { name: "푸른 사파이어 검", emoji: "🔷", tier: "상급 등급" },
+                46: { name: "붉은 루비 검", emoji: "🔴", tier: "상급 등급" },
+                47: { name: "초록 에메랄드 검", emoji: "🟩", tier: "상급 등급" },
+                48: { name: "오팔 보석검", emoji: "🔹", tier: "상급 등급" },
+                49: { name: "무지개 보석검", emoji: "🌈", tier: "상급 등급" },
+                50: { name: "혼합 보석검", emoji: "💎⚔️", tier: "상급 등급" },
+                51: { name: "다이아몬드 조각검", emoji: "💎", tier: "유니크 등급" },
+                52: { name: "빛나는 다이아검", emoji: "✨", tier: "유니크 등급" },
+                53: { name: "정제된 다이아 검", emoji: "💠", tier: "유니크 등급" },
+                54: { name: "찬란한 다이아몬드 검", emoji: "💎🗡️", tier: "유니크 등급" },
+                55: { name: "서리꽃 얼음검", emoji: "❄️", tier: "유니크 등급" },
+                56: { name: "혹한의 빙결검", emoji: "🧊", tier: "유니크 등급" },
+                57: { name: "영원한 눈꽃검", emoji: "🌨️", tier: "유니크 등급" },
+                58: { name: "블루 크리스탈 검", emoji: "🔷", tier: "유니크 등급" },
+                59: { name: "정령의 크리스탈 검", emoji: "💠", tier: "유니크 등급" },
+                60: { name: "극상 크리스탈 검", emoji: "💎⚔️", tier: "유니크 등급" },
+                61: { name: "타오르는 화염검", emoji: "🔥", tier: "에픽 등급" },
+                62: { name: "마그마 용암검", emoji: "🌋", tier: "에픽 등급" },
+                63: { name: "지옥불 화염검", emoji: "💥", tier: "에픽 등급" },
+                64: { name: "불사조의 깃검", emoji: "🦅", tier: "에픽 등급" },
+                65: { name: "태양광 광선검", emoji: "☀️", tier: "에픽 등급" },
+                66: { name: "플라즈마 레이저검", emoji: "⚡", tier: "에픽 등급" },
+                67: { name: "전격 썬더검", emoji: "⚡🗡️", tier: "에픽 등급" },
+                68: { name: "번개의 스파크 검", emoji: "⚡", tier: "에픽 등급" },
+                69: { name: "폭풍우 스톰검", emoji: "🌪️", tier: "에픽 등급" },
+                70: { name: "천둥 신의 검", emoji: "🌩️⚔️", tier: "에픽 등급" },
+                71: { name: "어둠의 섀도우 검", emoji: "🌑", tier: "레전드 등급" },
+                72: { name: "그림자 암살검", emoji: "🗡️", tier: "레전드 등급" },
+                73: { name: "공허의 보이드 검", emoji: "🕳️", tier: "레전드 등급" },
+                74: { name: "황혼의 트와일라잇 검", emoji: "🌇", tier: "레전드 등급" },
+                75: { name: "새벽의 오로라 검", emoji: "🌌", tier: "레전드 등급" },
+                76: { name: "차원의 리프트 검", emoji: "🌀", tier: "레전드 등급" },
+                77: { name: "공간 왜곡검", emoji: "🔮", tier: "레전드 등급" },
+                78: { name: "시간의 크로노스 검", emoji: "⏳", tier: "레전드 등급" },
+                79: { name: "운명의 데스티니 검", emoji: "🃏", tier: "레전드 등급" },
+                80: { name: "전설의 마검", emoji: "🗡️🔥", tier: "레전드 등급" },
+                81: { name: "네더라이트 원석검", emoji: "⬛", tier: "초월 등급" },
+                82: { name: "가공된 네더라이트 검", emoji: "◼️", tier: "초월 등급" },
+                83: { name: "단단한 네더라이트 검", emoji: "🗡️", tier: "초월 등급" },
+                84: { name: "불타는 네더라이트 검", emoji: "🔥🗡️", tier: "초월 등급" },
+                85: { name: "고대 네더라이트 검", emoji: "🗿🔥", tier: "초월 등급" },
+                86: { name: "영혼을 담은 네더 검", emoji: "👻", tier: "초월 등급" },
+                87: { name: "공포의 네더 오버로드 검", emoji: "💀", tier: "초월 등급" },
+                88: { name: "파괴자 네더라이트 검", emoji: "💥", tier: "초월 등급" },
+                89: { name: "지배자 네더라이트 검", emoji: "👑", tier: "초월 등급" },
+                90: { name: "초월한 네더라이트 검", emoji: "⚡🗡️", tier: "초월 등급" },
+                91: { name: "우주 입자 검", emoji: "✨", tier: "신화 등급" },
+                92: { name: "성운(네뷸라) 검", emoji: "🌌", tier: "신화 등급" },
+                93: { name: "초신성(슈퍼노바) 검", emoji: "🌠", tier: "신화 등급" },
+                94: { name: "블랙홀 싱귤래리티 검", emoji: "🕳️", tier: "신화 등급" },
+                95: { name: "은하계 갤럭시 검", emoji: "🪐", tier: "신화 등급" },
+                96: { name: "우주 지배자의 검", emoji: "🛸", tier: "신화 등급" },
+                97: { name: "신들의 무기", emoji: "⚡🔱", tier: "신화 등급" },
+                98: { name: "차원 초월 신화의 검", emoji: "🔮⚔️", tier: "신화 등급" },
+                99: { name: "우주 최강 네더라이트 검", emoji: "🔥🌌", tier: "신화 등급" },
+                100: { name: "우주 신화 네더라이트 검", emoji: "🌌👑⚔️", tier: "절대 신화 등급" }
+            };
+
+            return skins[level] || { name: `미지의 검 (+${level})`, emoji: "⚔️", tier: "미지의 등급" };
+        }
+
+        // Calculate Success Rate: 1->2 is 99%, then 90% multiplier per level up to 100
+        function getSuccessRate(currentLevel) {
+            if (currentLevel >= 100) return 0;
+            let rate = 99 * Math.pow(0.9, currentLevel - 1);
+            if (rate < 1.0) rate = 1.0; // 최소 1% 보장
+            return parseFloat(rate.toFixed(2));
+        }
+
+        // Calculate Upgrade Cost: 0.5, 1, 1.5, 2 ... (level * 0.5)
+        function getUpgradeCost(currentLevel) {
+            return currentLevel * 0.5;
+        }
+
+        // Calculate Sell Price: 기하급수적으로 폭증하는 판매가 공식 적용 (예: 기본 레벨 보상에 지수 배율 적용)
+        function getSellPrice(currentLevel) {
+            // 1강 = 1원, 레벨이 오를수록 기하급수적으로 폭증 (예: 2^(레벨/5) 또는 지수 함수 적용)
+            let base = currentLevel;
+            let multiplier = Math.pow(1.38, currentLevel - 1);
+            let price = Math.floor(base * multiplier);
+            return Math.max(1, price);
+        }
+
+        // Update UI state
+        function updateUI() {
+            moneyDisplay.textContent = gameState.money.toFixed(1).replace(/\.0$/, '');
+            maxLevelDisplay.textContent = gameState.maxLevel + '강';
+
+            const info = getSwordInfo(gameState.level);
+            swordName.textContent = info.name;
+            swordEmoji.textContent = info.emoji;
+            swordTierBadge.textContent = info.tier;
+            swordLevelBadge.textContent = `+${gameState.level} 강화`;
+
+            // Dynamic visual glow based on level tiers
+            if (gameState.level >= 90) {
+                swordEmoji.className = "text-7xl sm:text-8xl select-none filter sword-legendary";
+            } else if (gameState.level >= 60) {
+                swordEmoji.className = "text-7xl sm:text-8xl select-none filter drop-shadow-[0_15px_25px_rgba(236,72,153,0.8)] sword-pulse";
+            } else if (gameState.level >= 30) {
+                swordEmoji.className = "text-7xl sm:text-8xl select-none filter drop-shadow-[0_10px_20px_rgba(59,130,246,0.8)] sword-pulse";
+            } else {
+                swordEmoji.className = "text-7xl sm:text-8xl select-none filter drop-shadow-[0_10px_15px_rgba(0,0,0,0.5)] sword-pulse";
+            }
+
+            const rate = getSuccessRate(gameState.level);
+            successRateDisplay.textContent = rate;
+            successRateBar.style.width = Math.min(100, rate) + '%';
+
+            const cost = getUpgradeCost(gameState.level);
+            const sellPrice = getSellPrice(gameState.level);
+
+            upgradeCostDisplay.textContent = `비용: ${cost.toFixed(1).replace(/\.0$/, '')}원`;
+            sellPriceDisplay.textContent = `획득: ${sellPrice}원 (${gameState.level}강 판매)`;
+
+            const upgradeBtn = document.getElementById('upgradeBtn');
+            if (gameState.level >= 100) {
+                upgradeBtn.disabled = true;
+                upgradeBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                upgradeCostDisplay.textContent = '최대 강화 달성 완료!';
+            } else {
+                upgradeBtn.disabled = false;
+                upgradeBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        // Add log entry
+        function addLog(message, type = 'normal') {
+            const div = document.createElement('div');
+            div.className = 'leading-relaxed';
+            if (type === 'success') div.className += ' text-emerald-400 font-semibold';
+            else if (type === 'fail') div.className += ' text-rose-400';
+            else if (type === 'legend') div.className += ' text-fuchsia-400 font-bold';
+            else if (type === 'sell') div.className += ' text-amber-400 font-semibold';
+            else div.className += ' text-slate-300';
+
+            const timeStr = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            div.textContent = `[${timeStr}] ${message}`;
+            logContainer.prepend(div);
+
+            if (logContainer.children.length > 50) {
+                logContainer.removeChild(logContainer.lastChild);
+            }
+        }
+
+        function clearLogs() {
+            logContainer.innerHTML = '<div class="text-slate-500">기록이 초기화되었습니다.</div>';
+        }
+
+        // Floating animation effect on click
+        function showFloatingText(text, isSuccess) {
+            const el = document.createElement('div');
+            el.className = `floating-text text-lg sm:text-xl ${isSuccess ? 'text-emerald-400' : 'text-rose-500'}`;
+            el.textContent = text;
+            floatingTextContainer.appendChild(el);
+            setTimeout(() => {
+                el.remove();
+            }, 800);
+        }
+
+        // Upgrade action
+        function upgradeSword() {
+            if (gameState.level >= 100) {
+                showModal("축하합니다!", "이미 최고 레벨(100강) 우주 신화 네더라이트 검을 달성하셨습니다!", "🏆");
+                return;
+            }
+
+            const cost = getUpgradeCost(gameState.level);
+            if (gameState.money < cost) {
+                showModal("잔액 부족", `강화 비용(${cost.toFixed(1).replace(/\.0$/, '')}원)이 부족합니다!\n알바하기 버튼으로 소지금을 충전하거나 검을 판매해보세요.`, "💸");
+                if (gameState.isAutoUpgrading) toggleAutoUpgrade();
+                return;
+            }
+
+            gameState.money -= cost;
+
+            const rate = getSuccessRate(gameState.level);
+            const roll = Math.random() * 100;
+            const isSuccess = roll < rate;
+
+            // Flash effect
+            flashLayer.className = `absolute inset-0 pointer-events-none z-0 ${isSuccess ? 'flash-success' : 'flash-fail'}`;
+            setTimeout(() => { flashLayer.className = 'absolute inset-0 pointer-events-none z-0'; }, 500);
+
+            // Shake animation
+            const visualContainer = document.getElementById('swordVisualContainer');
+            visualContainer.classList.add('shake-anim');
+            setTimeout(() => { visualContainer.classList.remove('shake-anim'); }, 400);
+
+            if (isSuccess) {
+                const prevLevel = gameState.level;
+                gameState.level++;
+                if (gameState.level > gameState.maxLevel) {
+                    gameState.maxLevel = gameState.level;
+                }
+
+                showFloatingText(`+1 성공! (+${gameState.level})`, true);
+                const info = getSwordInfo(gameState.level);
+                
+                if (gameState.level === 100) {
+                    addLog(`🌟 [전설 달성] 100강 ${info.name} 완성! 우주 신화의 영역에 도달했습니다!`, 'legend');
+                    showModal("역사적인 순간!", "100강 우주 신화 네더라이트 검을 완성하셨습니다! 진정한 강화 마스터!", "🌟👑");
+                    if (gameState.isAutoUpgrading) toggleAutoUpgrade();
+                } else {
+                    addLog(`✨ 강화 성공! (${prevLevel}강 ➔ ${gameState.level}강) [${info.name}]`, 'success');
+                }
+            } else {
+                showFloatingText("실패...", false);
+                addLog(`💥 강화 실패... 비용 ${cost.toFixed(1).replace(/\.0$/, '')}원이 소모되었습니다. (현재 ${gameState.level}강 유지)`, 'fail');
+            }
+
+            updateUI();
+        }
+
+        // Sell action
+        function sellSword() {
+            const sellPrice = getSellPrice(gameState.level);
+            const currentLevel = gameState.level;
+            const swordNameStr = getSwordInfo(currentLevel).name;
+
+            gameState.money += sellPrice;
+            addLog(`💰 [검 판매] +${currentLevel}강 [${swordNameStr}]을(를) ${sellPrice}원에 판매했습니다.`, 'sell');
+
+            gameState.level = 1;
+
+            showModal("판매 완료", `+${currentLevel}강 검을 ${sellPrice}원에 판매하여 소지금이 증가했습니다!\n다시 이쑤시개부터 새 출발합니다.`, "💰");
+
+            if (gameState.isAutoUpgrading) {
+                toggleAutoUpgrade();
+            }
+
+            updateUI();
+        }
+
+        // Part-time job / Free money charge function
+        function earnPartTimeMoney() {
+            const earned = 3;
+            gameState.money += earned;
+            addLog(`🛠️ [알바 완료] 열심히 일해서 +${earned}원을 벌었습니다!`, 'success');
+            showModal("알바 정산", `열심히 전단지 알바를 뛰어 ${earned}원을 벌었습니다!`, "💼");
+            updateUI();
+        }
+
+        // Auto Upgrade functionality
+        function toggleAutoUpgrade() {
+            const autoText = document.getElementById('autoText');
+            const autoIcon = document.getElementById('autoIcon');
+            const autoBtn = document.getElementById('autoUpgradeBtn');
+
+            if (!gameState.isAutoUpgrading) {
+                gameState.isAutoUpgrading = true;
+                autoText.textContent = "자동 강화 끄기";
+                autoIcon.textContent = "🛑";
+                autoBtn.className = "flex-1 py-2.5 px-3 rounded-xl bg-rose-600/30 hover:bg-rose-600/50 text-rose-300 font-semibold border border-rose-500/40 transition-all flex items-center justify-center gap-1.5 cursor-pointer";
+                addLog("⚡ 자동 강화를 시작합니다.", 'normal');
+
+                gameState.autoInterval = setInterval(() => {
+                    if (gameState.level >= 100) {
+                        toggleAutoUpgrade();
+                        return;
+                    }
+                    const cost = getUpgradeCost(gameState.level);
+                    if (gameState.money < cost) {
+                        addLog("💸 잔액이 부족하여 자동 강화가 중단되었습니다.", 'fail');
+                        toggleAutoUpgrade();
+                        return;
+                    }
+                    upgradeSword();
+                }, 400);
+            } else {
+                gameState.isAutoUpgrading = false;
+                autoText.textContent = "자동 강화 켜기";
+                autoIcon.textContent = "⚡";
+                autoBtn.className = "flex-1 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold border border-slate-700 transition-all flex items-center justify-center gap-1.5 cursor-pointer";
+                if (gameState.autoInterval) clearInterval(gameState.autoInterval);
+                addLog("🛑 자동 강화를 중지했습니다.", 'normal');
+            }
+        }
+
+        // Initialize App on Load
+        window.onload = function() {
+            updateUI();
+        };
+    </script>
+</body>
+</html>
+```
