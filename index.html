@@ -633,7 +633,7 @@
                     }
                 } else if (gameState.level >= 20) {
                     const dropCheck = Math.random() * 100;
-                    if (dropCheck < (failRate / 0.001)) {
+                    if (dropCheck < (failRate / 10)) {
                         const prevLevel = gameState.level;
                         gameState.level--;
                         showFloatingText("-1 강등...", false);
